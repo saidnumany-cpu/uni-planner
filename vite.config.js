@@ -7,6 +7,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // Kayıt main.jsx'te (yeni sürüm gelince sayfa kendiliğinden yenilensin)
+      injectRegister: false,
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'UniPlanner — Ders Programı',
