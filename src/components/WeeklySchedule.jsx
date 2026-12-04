@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { DAYS, DAY_SHORT, WEEKDAY_COUNT } from '../utils/constants';
-import { flattenSessions, todayIndex } from '../utils/course';
+import { flattenSessions, todayIndex, isActivity } from '../utils/course';
 import useMediaQuery from '../hooks/useMediaQuery';
 import useNow from '../hooks/useNow';
 import EmptyState from './EmptyState';
@@ -134,7 +134,7 @@ function WeekGrid({ sessions, onCourseClick, now, dates, isThisWeek, infos, cour
                   <button
                     key={s.key}
                     type="button"
-                    className="session"
+                    className={`session${isActivity(s.course) ? ' is-activity' : ''}`}
                     style={{
                       '--c': s.course.color || 'var(--primary)',
                       top: top(s.start) + 1,
@@ -175,7 +175,7 @@ export function AgendaList({ sessions, onCourseClick, now, isToday }) {
           <button
             key={s.key}
             type="button"
-            className={`agenda-item${isNow ? ' is-now' : ''}${isPast ? ' is-past' : ''}`}
+            className={`agenda-item${isNow ? ' is-now' : ''}${isPast ? ' is-past' : ''}${isActivity(s.course) ? ' is-activity' : ''}`}
             onClick={() => onCourseClick(s.course)}
           >
             <span className="agenda-time">
@@ -186,13 +186,14 @@ export function AgendaList({ sessions, onCourseClick, now, isToday }) {
             <span className="agenda-body">
               <span className="row" style={{ gap: 'var(--s-2)' }}>
                 <span className="agenda-title">{s.course.name}</span>
+                {isActivity(s.course) && <span className="badge">Ders değil</span>}
                 {isNow && <span className="badge badge-primary">Şu an</span>}
               </span>
-              {(s.location || s.course.instructor) && (
+              {(s.location || (!isActivity(s.course) && s.course.instructor)) && (
                 <span className="meta truncate">
                   {s.location && <><MapPinIcon size={14} />{s.location}</>}
-                  {s.location && s.course.instructor && ' · '}
-                  {s.course.instructor}
+                  {!isActivity(s.course) && s.location && s.course.instructor && ' · '}
+                  {!isActivity(s.course) && s.course.instructor}
                 </span>
               )}
             </span>
@@ -217,13 +218,14 @@ function DayAgenda({ sessions, onCourseClick, now, dates, isThisWeek, infos, cou
       <div className="day-tabs" role="tablist" aria-label="Gün seç">
         {DAYS.slice(0, dayCount).map((day, i) => {
           const count = sessions.filter(s => s.dayIndex === i).length;
+          const lessonCount = sessions.filter(s => s.dayIndex === i && !isActivity(s.course)).length;
           return (
             <button
               key={day}
               type="button"
               role="tab"
               aria-selected={selected === i}
-              aria-label={`${day}${count ? `, ${count} ders` : ', ders yok'}`}
+              aria-label={`${day}${lessonCount ? `, ${lessonCount} ders` : ', ders yok'}${count > lessonCount ? `, ${count - lessonCount} etkinlik` : ''}`}
               className={`day-tab${i === tIdx ? ' is-today' : ''}`}
               onClick={() => setSelected(i)}
             >
@@ -271,7 +273,7 @@ function DayAgenda({ sessions, onCourseClick, now, dates, isThisWeek, infos, cou
           </div>
         ) : (
           <div className="card">
-            <EmptyState compact icon={<CalendarIcon size={24} />} title={`${DAYS[selected]} günü ders yok`} description="Boş bir gün — ödevlere ya da notlara göz atabilirsin." />
+            <EmptyState compact icon={<CalendarIcon size={24} />} title={`${DAYS[selected]} günü programın boş`} description="Boş bir gün — ödevlere ya da notlara göz atabilirsin." />
           </div>
         )}
       </div>

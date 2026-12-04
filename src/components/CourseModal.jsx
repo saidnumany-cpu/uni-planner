@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import Modal from './Modal';
 import ConfirmDialog from './ConfirmDialog';
 import { DAYS, TIME_SLOTS, COURSE_COLORS, DEFAULT_ABSENCE_LIMIT, getDefaultEndTime, toMinutes } from '../utils/constants';
-import { getSessions, getAbsenceLimit } from '../utils/course';
+import { getSessions, getAbsenceLimit, isActivity } from '../utils/course';
 import { CheckIcon, MinusIcon, PlusIcon, TrashIcon, AlertCircleIcon } from '../icons/SVGIcons';
 
 /** 15 dk aralıklı saat seçici. Listede olmayan eski değerleri de gösterir. */
@@ -22,7 +22,8 @@ const newSession = (day = DAYS[0], startTime = '09:00') => ({
   location: ''
 });
 
-const emptyForm = (color = COURSE_COLORS[0].value) => ({
+const emptyForm = (color = COURSE_COLORS[0].value, kind = 'course') => ({
+  kind,
   name: '',
   instructor: '',
   color,
@@ -34,7 +35,7 @@ const emptyForm = (color = COURSE_COLORS[0].value) => ({
  * Ders ekleme / düzenleme formu.
  * Bir ders haftada birden fazla gün/saatte olabilir (oturumlar).
  */
-export default function CourseModal({ isOpen, onClose, onSave, onDelete, course, defaultColor }) {
+export default function CourseModal({ isOpen, onClose, onSave, onDelete, course, defaultColor, kind = 'course' }) {
   const [form, setForm] = useState(emptyForm);
   const [errors, setErrors] = useState({});
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -44,6 +45,7 @@ export default function CourseModal({ isOpen, onClose, onSave, onDelete, course,
     if (course) {
       const sessions = getSessions(course);
       setForm({
+        kind: isActivity(course) ? 'activity' : 'course',
         name: course.name || '',
         instructor: course.instructor || '',
         color: course.color || COURSE_COLORS[0].value,
@@ -53,7 +55,7 @@ export default function CourseModal({ isOpen, onClose, onSave, onDelete, course,
           : [newSession()]
       });
     } else {
-      setForm(emptyForm(defaultColor));
+      setForm(emptyForm(defaultColor, kind));
     }
     setErrors({});
     setConfirmOpen(false);
@@ -97,10 +99,12 @@ export default function CourseModal({ isOpen, onClose, onSave, onDelete, course,
     setForm(prev => ({ ...prev, sessions: prev.sessions.filter((_, i) => i !== index) }));
   };
 
+  const activity = form.kind === 'activity';
+
   const handleSubmit = (e) => {
     e.preventDefault();
     const next = {};
-    if (!form.name.trim()) next.name = 'Ders adı zorunludur';
+    if (!form.name.trim()) next.name = activity ? 'Ad zorunludur' : 'Ders adı zorunludur';
     form.sessions.forEach((s, i) => {
       if (toMinutes(s.endTime) <= toMinutes(s.startTime)) {
         next[`session-${i}`] = 'Bitiş saati başlangıçtan sonra olmalı';
@@ -119,10 +123,11 @@ export default function CourseModal({ isOpen, onClose, onSave, onDelete, course,
     const first = sessions[0];
 
     onSave({
+      kind: form.kind,
       name: form.name.trim(),
-      instructor: form.instructor.trim(),
+      instructor: activity ? '' : form.instructor.trim(),
       color: form.color,
-      absenceLimit: Number(form.absenceLimit) || 0,
+      absenceLimit: activity ? 0 : Number(form.absenceLimit) || 0,
       sessions,
       // Eski sürümlerle uyumluluk için ilk oturum düz alanlarda da tutulur
       day: first.day,
@@ -139,7 +144,7 @@ export default function CourseModal({ isOpen, onClose, onSave, onDelete, course,
       <Modal
         isOpen={isOpen}
         onClose={onClose}
-        title={course ? 'Dersi düzenle' : 'Yeni ders'}
+        title={course ? (activity ? 'Etkinliği düzenle' : 'Dersi düzenle') : (activity ? 'Yeni etkinlik' : 'Yeni ders')}
         footer={
           <>
             {course && onDelete && (
@@ -154,14 +159,29 @@ export default function CourseModal({ isOpen, onClose, onSave, onDelete, course,
         }
       >
         <form id={formId} className="form-grid" onSubmit={handleSubmit} noValidate>
+          {!course && (
+            <div className="field">
+              <span className="field-label" id="kind-label">Tür</span>
+              <div className="segmented" role="radiogroup" aria-labelledby="kind-label">
+                <button type="button" role="radio" aria-checked={!activity} onClick={() => set('kind', 'course')}>Ders</button>
+                <button type="button" role="radio" aria-checked={activity} onClick={() => set('kind', 'activity')}>İş / etkinlik</button>
+              </div>
+              {activity && (
+                <span className="field-hint">
+                  Yalnızca programda görünür; ödev, yoklama, sınav ve özet hesaplarına girmez.
+                </span>
+              )}
+            </div>
+          )}
+
           <div className="field">
-            <label className="field-label" htmlFor="course-name">Ders adı</label>
+            <label className="field-label" htmlFor="course-name">{activity ? 'Ad' : 'Ders adı'}</label>
             <input
               id="course-name"
               className="input"
               value={form.name}
               onChange={e => set('name', e.target.value)}
-              placeholder="Örn. Tipografi II"
+              placeholder={activity ? 'Örn. İŞKUR – Okulda çalışma' : 'Örn. Tipografi II'}
               autoComplete="off"
               aria-invalid={!!errors.name}
               aria-describedby={errors.name ? 'course-name-err' : undefined}
@@ -170,7 +190,7 @@ export default function CourseModal({ isOpen, onClose, onSave, onDelete, course,
             {errors.name && <span id="course-name-err" className="field-error"><AlertCircleIcon size={14} />{errors.name}</span>}
           </div>
 
-          <div className="field">
+          {!activity && <div className="field">
             <label className="field-label" htmlFor="course-instructor">
               Öğretim üyesi <span className="optional">(isteğe bağlı)</span>
             </label>
@@ -182,10 +202,10 @@ export default function CourseModal({ isOpen, onClose, onSave, onDelete, course,
               placeholder="Örn. Dr. Ayşe Yılmaz"
               autoComplete="off"
             />
-          </div>
+          </div>}
 
           <fieldset className="fieldset">
-            <legend className="field-label" style={{ padding: '0 4px' }}>Ders saatleri</legend>
+            <legend className="field-label" style={{ padding: '0 4px' }}>{activity ? 'Gün ve saatler' : 'Ders saatleri'}</legend>
             {form.sessions.map((s, i) => {
               const err = errors[`session-${i}`];
               return (
@@ -231,13 +251,13 @@ export default function CourseModal({ isOpen, onClose, onSave, onDelete, course,
                   </div>
                   {err && <span id={`s-err-${i}`} className="field-error full"><AlertCircleIcon size={14} />{err}</span>}
                   <div className="field full">
-                    <label className="field-label sr-only" htmlFor={`s-loc-${i}`}>Derslik</label>
+                    <label className="field-label sr-only" htmlFor={`s-loc-${i}`}>{activity ? 'Yer' : 'Derslik'}</label>
                     <input
                       id={`s-loc-${i}`}
                       className="input"
                       value={s.location}
                       onChange={e => updateSession(i, 'location', e.target.value)}
-                      placeholder="Derslik (isteğe bağlı), örn. B-204"
+                      placeholder={activity ? 'Yer (isteğe bağlı), örn. Kütüphane' : 'Derslik (isteğe bağlı), örn. B-204'}
                       autoComplete="off"
                     />
                   </div>
@@ -249,7 +269,7 @@ export default function CourseModal({ isOpen, onClose, onSave, onDelete, course,
             </button>
           </fieldset>
 
-          <div className="field">
+          {!activity && <div className="field">
             <span className="field-label" id="absence-label">Devamsızlık hakkı</span>
             <div className="row" style={{ gap: 'var(--s-3)', flexWrap: 'wrap' }}>
               <div className="stepper" role="group" aria-labelledby="absence-label">
@@ -272,7 +292,7 @@ export default function CourseModal({ isOpen, onClose, onSave, onDelete, course,
               </div>
               <span className="field-hint">hafta — dolmaya yaklaşınca uyarılırsın</span>
             </div>
-          </div>
+          </div>}
 
           <div className="field">
             <span className="field-label" id="color-label">Renk</span>
@@ -300,9 +320,11 @@ export default function CourseModal({ isOpen, onClose, onSave, onDelete, course,
         isOpen={confirmOpen}
         onConfirm={() => { setConfirmOpen(false); onDelete(course.id); }}
         onCancel={() => setConfirmOpen(false)}
-        title="Ders silinsin mi?"
-        message={`"${form.name || course?.name || ''}" dersi; notları, ödevleri ve yoklama kayıtlarıyla birlikte kalıcı olarak silinecek.`}
-        confirmText="Dersi sil"
+        title={activity ? 'Etkinlik silinsin mi?' : 'Ders silinsin mi?'}
+        message={activity
+          ? `"${form.name || course?.name || ''}" programından kalıcı olarak silinecek.`
+          : `"${form.name || course?.name || ''}" dersi; notları, ödevleri ve yoklama kayıtlarıyla birlikte kalıcı olarak silinecek.`}
+        confirmText={activity ? 'Etkinliği sil' : 'Dersi sil'}
       />
     </>
   );

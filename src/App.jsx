@@ -18,7 +18,7 @@ import SettingsModal from './components/SettingsModal'
 import Toast from './components/Toast'
 import { runInBackground, notify } from './utils/toast'
 import { getDueDateStatus } from './utils/helpers'
-import { pickNextColor } from './utils/course'
+import { pickNextColor, isActivity } from './utils/course'
 import { AlertCircleIcon } from './icons/SVGIcons'
 
 const TABS = ['schedule', 'exams', 'homework', 'stats', 'archive']
@@ -65,15 +65,19 @@ function PlannerApp({ user }) {
     courses: allCourses, loading: coursesLoading, error: coursesError,
     addCourse, updateCourse, deleteCourse, archiveCourses, unarchiveCourse
   } = useCourses(user.uid)
-  const courses = useMemo(() => allCourses.filter(c => !c.archived), [allCourses])
-  const archivedCourses = useMemo(() => allCourses.filter(c => c.archived), [allCourses])
+  // Ders olmayan program kayıtları (iş, staj, kulüp vb.): yalnızca programda görünür,
+  // ödev / yoklama / sınav / özet / arşiv hesaplarına girmez.
+  const activities = useMemo(() => allCourses.filter(c => isActivity(c)), [allCourses])
+  const realCourses = useMemo(() => allCourses.filter(c => !isActivity(c)), [allCourses])
+  const courses = useMemo(() => realCourses.filter(c => !c.archived), [realCourses])
+  const archivedCourses = useMemo(() => realCourses.filter(c => c.archived), [realCourses])
   const examsData = useExams(user.uid)
 
   const [route, setRoute] = useState(() => parseHash(window.location.hash))
-  const [courseModal, setCourseModal] = useState({ open: false, course: null })
+  const [courseModal, setCourseModal] = useState({ open: false, course: null, kind: 'course' })
   const [settingsOpen, setSettingsOpen] = useState(false)
 
-  const selectedCourse = route.courseId ? allCourses.find(c => c.id === route.courseId) || null : null
+  const selectedCourse = route.courseId ? realCourses.find(c => c.id === route.courseId) || null : null
 
   // Ödev/yoklama dinleyicileri: aktif dersler + açık olan arşiv dersi
   const trackedCourses = useMemo(
@@ -117,26 +121,33 @@ function PlannerApp({ user }) {
   }, [navigate, route.courseId, route.tab])
 
   /* ---- Ders işlemleri ---- */
-  const openNewCourse = useCallback(() => setCourseModal({ open: true, course: null }), [])
-  const openEditCourse = useCallback((course) => setCourseModal({ open: true, course }), [])
-  const closeCourseModal = useCallback(() => setCourseModal({ open: false, course: null }), [])
+  const openNewCourse = useCallback(() => setCourseModal({ open: true, course: null, kind: 'course' }), [])
+  const openEditCourse = useCallback((course) => setCourseModal({ open: true, course, kind: isActivity(course) ? 'activity' : 'course' }), [])
+  const closeCourseModal = useCallback(() => setCourseModal(m => ({ ...m, open: false, course: null })), [])
+  // Programda bir kayda dokununca: ders → ders sayfası, etkinlik → düzenleme formu
+  const openScheduleItem = useCallback((item) => {
+    if (isActivity(item)) openEditCourse(item)
+    else openCourse(item)
+  }, [openEditCourse, openCourse])
 
   const saveCourse = (data) => {
     // Firestore değişikliği yerelde anında uygular; sunucu onayını beklemeden kapat
+    const what = data.kind === 'activity' ? 'Etkinlik' : 'Ders'
     if (courseModal.course) {
-      runInBackground(updateCourse(courseModal.course.id, data), 'Ders güncellenemedi')
+      runInBackground(updateCourse(courseModal.course.id, data), `${what} güncellenemedi`)
     } else {
-      // Başarı mesajı gösterilmiyor: ders anında listede belirir; sunucu reddederse hata bildirimi çıkar
-      runInBackground(addCourse(data), 'Ders eklenemedi')
+      // Başarı mesajı gösterilmiyor: kayıt anında listede belirir; sunucu reddederse hata bildirimi çıkar
+      runInBackground(addCourse(data), `${what} eklenemedi`)
     }
     closeCourseModal()
   }
 
   const removeCourse = (courseId) => {
-    const name = courses.find(c => c.id === courseId)?.name
-    runInBackground(deleteCourse(courseId), 'Ders silinemedi')
+    const item = allCourses.find(c => c.id === courseId)
+    const what = isActivity(item) ? 'Etkinlik' : 'Ders'
+    runInBackground(deleteCourse(courseId), `${what} silinemedi`)
     closeCourseModal()
-    notify(`${name || 'Ders'} silindi`, 'success')
+    notify(`${item?.name || what} silindi`, 'success')
     if (route.courseId === courseId) navigate('schedule')
   }
 
@@ -266,10 +277,11 @@ function PlannerApp({ user }) {
     page = (
       <SchedulePage
         courses={courses}
+        activities={activities}
         coursesLoading={coursesLoading}
         homework={hw.allHomework}
         exams={examsData.exams}
-        onCourseClick={(c) => openCourse(c)}
+        onCourseClick={openScheduleItem}
         onOpenCourse={openCourse}
         onAddCourse={openNewCourse}
         onOpenHomework={() => navigate('homework')}
@@ -294,10 +306,11 @@ function PlannerApp({ user }) {
       <CourseModal
         isOpen={courseModal.open}
         course={courseModal.course}
+        kind={courseModal.kind}
         onClose={closeCourseModal}
         onSave={saveCourse}
         onDelete={removeCourse}
-        defaultColor={pickNextColor(courses)}
+        defaultColor={pickNextColor([...courses, ...activities])}
       />
       <SettingsModal
         isOpen={settingsOpen}

@@ -1327,6 +1327,18 @@ button.agenda-item:active { background: var(--surface-3); }
   transition: background-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
 }
 
+/* Ders olmayan program kayıtları (iş, kulüp vb.): çizgili, kesikli kenarlı */
+.session.is-activity {
+  border-left-style: dashed;
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 6px,
+    color-mix(in srgb, var(--c) 10%, transparent) 6px 12px
+  );
+}
+
+.agenda-item.is-activity { border-style: dashed; }
+
 [data-theme='dark'] .session {
   background: color-mix(in srgb, var(--c) 24%, var(--surface));
 }

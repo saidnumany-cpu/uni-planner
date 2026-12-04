@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import WeeklySchedule, { AgendaList } from './WeeklySchedule';
-import { flattenSessions, todayIndex } from '../utils/course';
+import { flattenSessions, todayIndex, isActivity } from '../utils/course';
 import { getDueDateStatus } from '../utils/helpers';
 import { useSettings } from '../contexts/SettingsContext';
 import useMediaQuery from '../hooks/useMediaQuery';
@@ -105,6 +105,13 @@ function UpcomingHomework({ homework, courses, onOpenHomework, onOpenCourse }) {
   );
 }
 
+/** "2 ders · 1 etkinlik" gibi kısa özet */
+const todaySummary = (sessions) => {
+  const acts = sessions.filter(s => isActivity(s.course)).length;
+  const lessons = sessions.length - acts;
+  return [lessons && `${lessons} ders`, acts && `${acts} etkinlik`].filter(Boolean).join(' · ');
+};
+
 /** Bugünün dersleri kartı (geniş ekran) */
 function TodayCard({ courses, onCourseClick, periods = [] }) {
   const now = useNow();
@@ -130,7 +137,7 @@ function TodayCard({ courses, onCourseClick, periods = [] }) {
     <section className="card card-tight" aria-labelledby="today-title">
       <div className="card-header" style={{ marginBottom: 'var(--s-3)' }}>
         <h2 id="today-title" style={{ fontSize: '1.0625rem' }}>Bugün</h2>
-        <span className="subtle text-sm">{sessions.length ? `${sessions.length} ders` : ''}</span>
+        <span className="subtle text-sm">{todaySummary(sessions)}</span>
       </div>
       {off && (
         <p className="meta" style={{ marginBottom: 'var(--s-2)' }}>{periodLabel(off)}: normal ders yapılmaz.</p>
@@ -141,7 +148,7 @@ function TodayCard({ courses, onCourseClick, periods = [] }) {
         </div>
       ) : (
         <p className="muted text-sm" style={{ padding: 'var(--s-2) 0' }}>
-          Bugün dersin yok.{nextDay ? ` Sıradaki ders günün: ${nextDay}.` : ''}
+          Bugün programın boş.{nextDay ? ` Sıradaki dolu gün: ${nextDay}.` : ''}
         </p>
       )}
     </section>
@@ -149,12 +156,14 @@ function TodayCard({ courses, onCourseClick, periods = [] }) {
 }
 
 /** Program sekmesi */
-export default function SchedulePage({ courses, coursesLoading, homework, exams = [], onCourseClick, onOpenCourse, onAddCourse, onOpenHomework, onOpenExams, onOpenSettings }) {
+export default function SchedulePage({ courses, activities = [], coursesLoading, homework, exams = [], onCourseClick, onOpenCourse, onAddCourse, onOpenHomework, onOpenExams, onOpenSettings }) {
   const { periods } = useSettings();
   const wide = useMediaQuery('(min-width: 768px)');
   const now = useNow();
   const dateLabel = now.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
-  const hasCourses = courses.length > 0;
+  // Programda dersler ve ders olmayan etkinlikler (iş, kulüp vb.) birlikte gösterilir
+  const items = useMemo(() => [...courses, ...activities], [courses, activities]);
+  const hasCourses = items.length > 0;
 
   return (
     <div className="page-enter">
@@ -175,7 +184,7 @@ export default function SchedulePage({ courses, coursesLoading, homework, exams 
 
       {wide && hasCourses && (
         <div className="overview-grid">
-          <TodayCard courses={courses} onCourseClick={onCourseClick} periods={periods} />
+          <TodayCard courses={items} onCourseClick={onCourseClick} periods={periods} />
           <div className="stack">
             <UpcomingExams exams={exams} courses={courses} onOpenExams={onOpenExams} />
             <UpcomingHomework homework={homework} courses={courses} onOpenHomework={onOpenHomework} onOpenCourse={onOpenCourse} />
@@ -184,7 +193,7 @@ export default function SchedulePage({ courses, coursesLoading, homework, exams 
       )}
 
       <WeeklySchedule
-        courses={courses}
+        courses={items}
         loading={coursesLoading}
         onCourseClick={onCourseClick}
         onAddCourse={onAddCourse}

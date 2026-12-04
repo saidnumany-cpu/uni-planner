@@ -21,6 +21,9 @@ export const getSessions = (course) => {
   return [];
 };
 
+/** Ders olmayan program kaydı mı? (iş, staj, kulüp vb. — kind: 'activity') */
+export const isActivity = (item) => item?.kind === 'activity';
+
 export const getAbsenceLimit = (course) => {
   const n = Number(course?.absenceLimit);
   return Number.isFinite(n) && n >= 0 ? n : DEFAULT_ABSENCE_LIMIT;
