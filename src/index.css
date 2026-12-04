@@ -2513,3 +2513,25 @@ button.card:active { background: var(--surface-2); }
 .weights-input { display: flex; align-items: center; gap: 6px; }
 .weights-input .input { width: 84px; text-align: right; }
 .text-danger { color: var(--danger); }
+
+/* Telefonda sınav dönemleri yana kayan kompakt şerit */
+@media (max-width: 639px) {
+  .period-strip {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--s-4);
+    scrollbar-width: none;
+    margin: 0 calc(var(--s-4) * -1);
+    padding: 0 var(--s-4);
+  }
+  .period-strip::-webkit-scrollbar { display: none; }
+  .period-strip .period-card {
+    flex: 0 0 auto;
+    width: 62%;
+    max-width: 240px;
+    scroll-snap-align: start;
+    padding: var(--s-2) var(--s-3);
+    gap: 2px;
+  }
+}

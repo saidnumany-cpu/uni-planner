@@ -228,10 +228,6 @@ export default function ExamsPage({ courses, coursesLoading, exams, loading, act
     <div className="page-enter">
       {header}
 
-      <section style={{ marginBottom: 'var(--s-6)' }} aria-label="Sınav dönemleri">
-        <PeriodStrip periods={periods} now={now} onOpenSettings={onOpenSettings} />
-      </section>
-
       <div className="stack" style={{ marginBottom: 'var(--s-5)' }}>
         <div className="segmented" role="tablist" aria-label="Sınav durumu" style={{ maxWidth: 520 }}>
           <button type="button" role="tab" aria-selected={view === 'upcoming'} onClick={() => setView('upcoming')}>
@@ -260,6 +256,12 @@ export default function ExamsPage({ courses, coursesLoading, exams, loading, act
           </div>
         )}
       </div>
+
+      {(view === 'upcoming' || view === 'calendar') && (
+        <section style={{ marginBottom: 'var(--s-5)' }} aria-label="Sınav dönemleri">
+          <PeriodStrip periods={periods} now={now} onOpenSettings={onOpenSettings} />
+        </section>
+      )}
 
       {view === 'grades' ? (
         <GradesView
