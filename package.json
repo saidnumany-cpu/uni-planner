@@ -17,8 +17,10 @@
     "@capacitor/ios": "^8.6.2",
     "@capacitor/status-bar": "^8.0.4",
     "firebase": "^12.17.1",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.2.8",
-    "react-dom": "^19.2.8"
+    "react-dom": "^19.2.8",
+    "read-excel-file": "^9.3.20"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.2",

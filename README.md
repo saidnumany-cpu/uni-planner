@@ -9,6 +9,10 @@ React 19 + Vite + Firebase (Auth + Firestore).
   çakışan dersler yan yana, hafta sonu dersleri). Bir ders haftada birden fazla gün/saatte olabilir.
   Haftalar arasında gezinilebilir; vize/final/bütünleme haftaları ve sınavlar takvimde işaretlenir.
 - **Sınavlar:** Vize, final, bütünleme, quiz, proje/jüri. Geri sayım, takvim dönemine göre gruplama.
+  **Takvim** görünümü: aylık ızgara, sınav haftaları renkli.
+  **Sınav takvimini içe aktar:** okulun sınav programı (PDF, .xlsx, CSV ya da yapıştırılan metin)
+  cihazda okunur; programdaki dersler ad ya da ders koduyla bulunur, tarih/saat/derslik çıkarılır,
+  kontrol edip tek dokunuşla eklenir. Birleştirilmiş tarih hücreleri ve ızgara düzenli programlar desteklenir.
 - **Akademik takvim:** Ayarlar'dan sınav haftaları ve tatiller girilir (İMÜ 2026–2027 lisans takvimi
   tek tıkla yüklenir). Derssiz haftalar (ör. vize haftası) hafta sayımına katılmaz.
 - **Bugün paneli:** Günün dersleri ve yaklaşan ödevler.

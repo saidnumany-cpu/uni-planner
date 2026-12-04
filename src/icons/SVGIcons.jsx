@@ -154,3 +154,11 @@ export function GoogleIcon({ size = 24, className = '', ...props }) {
 export function ExamIcon({ size = 20, className = '', ...props }) {
   return <svg {...svgProps(size, className, props)}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /><path d="m9 15 2 2 4-4" /></svg>;
 }
+
+export function UploadIcon({ size = 20, className = '', ...props }) {
+  return <svg {...svgProps(size, className, props)}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m17 8-5-5-5 5" /><path d="M12 3v12" /></svg>;
+}
+
+export function ListIcon({ size = 20, className = '', ...props }) {
+  return <svg {...svgProps(size, className, props)}><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>;
+}

@@ -25,6 +25,7 @@ const newSession = (day = DAYS[0], startTime = '09:00') => ({
 const emptyForm = (color = COURSE_COLORS[0].value, kind = 'course') => ({
   kind,
   name: '',
+  code: '',
   instructor: '',
   color,
   absenceLimit: DEFAULT_ABSENCE_LIMIT,
@@ -47,6 +48,7 @@ export default function CourseModal({ isOpen, onClose, onSave, onDelete, course,
       setForm({
         kind: isActivity(course) ? 'activity' : 'course',
         name: course.name || '',
+        code: course.code || '',
         instructor: course.instructor || '',
         color: course.color || COURSE_COLORS[0].value,
         absenceLimit: getAbsenceLimit(course),
@@ -125,6 +127,7 @@ export default function CourseModal({ isOpen, onClose, onSave, onDelete, course,
     onSave({
       kind: form.kind,
       name: form.name.trim(),
+      code: activity ? '' : (form.code || '').trim(),
       instructor: activity ? '' : form.instructor.trim(),
       color: form.color,
       absenceLimit: activity ? 0 : Number(form.absenceLimit) || 0,
@@ -189,6 +192,22 @@ export default function CourseModal({ isOpen, onClose, onSave, onDelete, course,
             />
             {errors.name && <span id="course-name-err" className="field-error"><AlertCircleIcon size={14} />{errors.name}</span>}
           </div>
+
+          {!activity && <div className="field">
+            <label className="field-label" htmlFor="course-code">
+              Ders kodu <span className="optional">(isteğe bağlı)</span>
+            </label>
+            <input
+              id="course-code"
+              className="input"
+              value={form.code}
+              onChange={e => set('code', e.target.value)}
+              placeholder="Örn. GİT301"
+              autoComplete="off"
+              autoCapitalize="characters"
+            />
+            <span className="field-hint">Sınav takvimini içe aktarırken dersi bulmaya yardım eder. Birden çok ad varsa virgülle ayır.</span>
+          </div>}
 
           {!activity && <div className="field">
             <label className="field-label" htmlFor="course-instructor">

@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import ExamModal from './ExamModal';
+import ExamImportModal from './ExamImportModal';
+import ExamCalendar from './ExamCalendar';
 import EmptyState from './EmptyState';
 import { useSettings } from '../contexts/SettingsContext';
 import useMediaQuery from '../hooks/useMediaQuery';
@@ -7,7 +9,8 @@ import useNow from '../hooks/useNow';
 import { examKind, examTitle, byExamDate, isExamPast, examCountdown } from '../utils/exams';
 import { periodKind, periodLabel, periodStatus, periodsOn, formatRange } from '../utils/academic';
 import { parseLocalDate } from '../utils/helpers';
-import { PlusIcon, ExamIcon, CalendarIcon, ClockIcon, MapPinIcon, ChevronRightIcon } from '../icons/SVGIcons';
+import { notify } from '../utils/toast';
+import { PlusIcon, ExamIcon, CalendarIcon, ClockIcon, MapPinIcon, ChevronRightIcon, UploadIcon } from '../icons/SVGIcons';
 
 /** Akademik takvimdeki sınav dönemleri (geçmemiş olanlar) */
 export function PeriodStrip({ periods, now, onOpenSettings, compact = false }) {
@@ -145,13 +148,15 @@ const groupExams = (list, periods) => {
 };
 
 /** Sınavlar sekmesi */
-export default function ExamsPage({ courses, coursesLoading, exams, loading, actions, onAddCourse, onOpenSettings }) {
+export default function ExamsPage({ courses, coursesLoading, exams, loading, actions, onAddCourse, onOpenSettings, onSaveCourseAlias }) {
   const wide = useMediaQuery('(min-width: 768px)');
   const now = useNow();
   const { periods } = useSettings();
   const [view, setView] = useState('upcoming');
   const [courseFilter, setCourseFilter] = useState('all');
   const [modal, setModal] = useState({ open: false, exam: null });
+  const [importOpen, setImportOpen] = useState(false);
+  const [calFocus, setCalFocus] = useState(null);
 
   const courseById = useMemo(() => Object.fromEntries(courses.map(c => [c.id, c])), [courses]);
   const filtered = exams
@@ -163,6 +168,17 @@ export default function ExamsPage({ courses, coursesLoading, exams, loading, act
   const groups = groupExams(list, periods);
 
   const open = (exam = null) => setModal({ open: true, exam });
+  const openImport = () => setImportOpen(true);
+
+  const importExams = (list) => {
+    list.forEach(data => actions.add(data));
+    setImportOpen(false);
+    setCourseFilter('all');
+    // Takvim, eklenen ilk sınavın ayında açılsın
+    setCalFocus(list.map(d => d.date).filter(Boolean).sort()[0] || null);
+    setView('calendar');
+    notify(`${list.length} sınav takvime eklendi`, 'success');
+  };
   const close = () => setModal({ open: false, exam: null });
 
   const header = (
@@ -170,9 +186,14 @@ export default function ExamsPage({ courses, coursesLoading, exams, loading, act
       <div className="page-title-row">
         <h1>Sınavlar</h1>
         {courses.length > 0 && (
-          <button type="button" className={`btn btn-primary${wide ? '' : ' btn-sm'}`} onClick={() => open()}>
-            <PlusIcon size={18} /> Sınav ekle
-          </button>
+          <div className="row">
+            <button type="button" className={`btn${wide ? '' : ' btn-sm'}`} onClick={openImport}>
+              <UploadIcon size={18} /> {wide ? 'Takvimi içe aktar' : 'İçe aktar'}
+            </button>
+            <button type="button" className={`btn btn-primary${wide ? '' : ' btn-sm'}`} onClick={() => open()}>
+              <PlusIcon size={18} /> {wide ? 'Sınav ekle' : 'Ekle'}
+            </button>
+          </div>
         )}
       </div>
       <p>{upcoming.length ? `${upcoming.length} yaklaşan sınavın var` : 'Yaklaşan sınav yok'}</p>
@@ -212,6 +233,9 @@ export default function ExamsPage({ courses, coursesLoading, exams, loading, act
           <button type="button" role="tab" aria-selected={view === 'upcoming'} onClick={() => setView('upcoming')}>
             Yaklaşan <span className="count">{upcoming.length}</span>
           </button>
+          <button type="button" role="tab" aria-selected={view === 'calendar'} onClick={() => setView('calendar')}>
+            Takvim
+          </button>
           <button type="button" role="tab" aria-selected={view === 'past'} onClick={() => setView('past')}>
             Geçmiş <span className="count">{past.length}</span>
           </button>
@@ -230,15 +254,32 @@ export default function ExamsPage({ courses, coursesLoading, exams, loading, act
         )}
       </div>
 
-      {groups.length === 0 ? (
+      {view === 'calendar' ? (
+        <ExamCalendar
+          key={calFocus || 'cal'}
+          focusDate={calFocus}
+          exams={filtered}
+          courseById={courseById}
+          periods={periods}
+          now={now}
+          renderExam={(exam) => (
+            <ExamRow key={exam.id} exam={exam} course={courseById[exam.courseId]} onClick={open} showCountdown={!isExamPast(exam, now)} />
+          )}
+        />
+      ) : groups.length === 0 ? (
         <div className="card">
           {view === 'upcoming' ? (
             <EmptyState
               compact
               icon={<ExamIcon size={24} />}
               title="Yaklaşan sınav yok"
-              description="Vize, final, quiz ya da jüri tarihlerini ekle; geri sayım burada ve programda görünsün."
-              action={<button type="button" className="btn btn-primary" onClick={() => open()}><PlusIcon size={18} /> Sınav ekle</button>}
+              description="Okulun sınav programını (PDF, Excel ya da metin) içe aktar; programındaki derslerin sınavları otomatik seçilir. İstersen tek tek de ekleyebilirsin."
+              action={
+                <div className="row" style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
+                  <button type="button" className="btn btn-primary" onClick={openImport}><UploadIcon size={18} /> Sınav takvimini içe aktar</button>
+                  <button type="button" className="btn" onClick={() => open()}><PlusIcon size={18} /> Elle ekle</button>
+                </div>
+              }
             />
           ) : (
             <EmptyState compact icon={<ExamIcon size={24} />} title="Geçmiş sınav yok" />
@@ -256,6 +297,15 @@ export default function ExamsPage({ courses, coursesLoading, exams, loading, act
           </section>
         ))
       )}
+
+      <ExamImportModal
+        isOpen={importOpen}
+        onClose={() => setImportOpen(false)}
+        courses={courses}
+        exams={exams}
+        onImport={importExams}
+        onSaveAlias={onSaveCourseAlias}
+      />
 
       <ExamModal
         isOpen={modal.open}

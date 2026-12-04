@@ -167,6 +167,14 @@ function PlannerApp({ user }) {
   }, [att])
 
   /* ---- Sınav işlemleri ---- */
+  // Sınav takviminde farklı adla geçen ders: kod/takma ad olarak saklanır (sonraki içe aktarmalar için)
+  const saveCourseAlias = (course, alias) => {
+    if (!course || !alias) return
+    const parts = String(course.code || '').split(',').map(s => s.trim()).filter(Boolean)
+    if (parts.some(p => p.toLocaleLowerCase('tr') === alias.toLocaleLowerCase('tr'))) return
+    runInBackground(updateCourse(course.id, { code: [...parts, alias].join(', ') }), 'Ders kodu kaydedilemedi')
+  }
+
   const examActions = useMemo(() => ({
     add: (data) => runInBackground(examsData.addExam(data), 'Sınav eklenemedi'),
     update: (exam, data) => runInBackground(examsData.updateExam(exam.id, data), 'Sınav güncellenemedi'),
@@ -238,6 +246,7 @@ function PlannerApp({ user }) {
         actions={examActions}
         onAddCourse={openNewCourse}
         onOpenSettings={() => setSettingsOpen(true)}
+        onSaveCourseAlias={saveCourseAlias}
       />
     )
   } else if (route.tab === 'archive') {
