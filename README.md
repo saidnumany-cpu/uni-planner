@@ -13,6 +13,9 @@ React 19 + Vite + Firebase (Auth + Firestore).
   **Sınav takvimini içe aktar:** okulun sınav programı (PDF, .xlsx, CSV ya da yapıştırılan metin)
   cihazda okunur; programdaki dersler ad ya da ders koduyla bulunur, tarih/saat/derslik çıkarılır,
   kontrol edip tek dokunuşla eklenir. Birleştirilmiş tarih hücreleri ve ızgara düzenli programlar desteklenir.
+  **Notlar** görünümü: sınav notları girilir, ders bazında ağırlıklarla (varsayılan vize %40 / final %60)
+  ortalama ve İMÜ mutlak tablosuna göre harf notu hesaplanır; final 50 altı kuralı, bütünlemenin finalin
+  yerine geçmesi ve "geçmek için finalden en az kaç" hesabı dahil.
 - **Akademik takvim:** Ayarlar'dan sınav haftaları ve tatiller girilir (İMÜ 2026–2027 lisans takvimi
   tek tıkla yüklenir). Derssiz haftalar (ör. vize haftası) hafta sayımına katılmaz.
 - **Bugün paneli:** Günün dersleri ve yaklaşan ödevler.

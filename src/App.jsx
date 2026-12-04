@@ -247,6 +247,7 @@ function PlannerApp({ user }) {
         onAddCourse={openNewCourse}
         onOpenSettings={() => setSettingsOpen(true)}
         onSaveCourseAlias={saveCourseAlias}
+        onUpdateCourse={(course, data) => runInBackground(updateCourse(course.id, data), 'Ders güncellenemedi')}
       />
     )
   } else if (route.tab === 'archive') {

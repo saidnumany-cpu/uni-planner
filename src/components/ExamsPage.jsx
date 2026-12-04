@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import ExamModal from './ExamModal';
 import ExamImportModal from './ExamImportModal';
 import ExamCalendar from './ExamCalendar';
+import GradesView from './GradesView';
 import EmptyState from './EmptyState';
 import { useSettings } from '../contexts/SettingsContext';
 import useMediaQuery from '../hooks/useMediaQuery';
@@ -10,6 +11,7 @@ import { examKind, examTitle, byExamDate, isExamPast, examCountdown } from '../u
 import { periodKind, periodLabel, periodStatus, periodsOn, formatRange } from '../utils/academic';
 import { parseLocalDate } from '../utils/helpers';
 import { notify } from '../utils/toast';
+import { hasScore } from '../utils/grades';
 import { PlusIcon, ExamIcon, CalendarIcon, ClockIcon, MapPinIcon, ChevronRightIcon, UploadIcon } from '../icons/SVGIcons';
 
 /** Akademik takvimdeki sınav dönemleri (geçmemiş olanlar) */
@@ -82,6 +84,7 @@ export function ExamRow({ exam, course, onClick, showCountdown = true }) {
         {exam.topics && <span className="hw-desc">{exam.topics}</span>}
       </span>
       {countdown && <span className={`badge ${countdown.tone ? `badge-${countdown.tone}` : ''}`}>{countdown.label}</span>}
+      {!countdown && hasScore(exam) && <span className="badge badge-primary tabular" title="Aldığın not">{exam.score.toLocaleString('tr-TR')}</span>}
     </button>
   );
 }
@@ -148,13 +151,13 @@ const groupExams = (list, periods) => {
 };
 
 /** Sınavlar sekmesi */
-export default function ExamsPage({ courses, coursesLoading, exams, loading, actions, onAddCourse, onOpenSettings, onSaveCourseAlias }) {
+export default function ExamsPage({ courses, coursesLoading, exams, loading, actions, onAddCourse, onOpenSettings, onSaveCourseAlias, onUpdateCourse }) {
   const wide = useMediaQuery('(min-width: 768px)');
   const now = useNow();
   const { periods } = useSettings();
   const [view, setView] = useState('upcoming');
   const [courseFilter, setCourseFilter] = useState('all');
-  const [modal, setModal] = useState({ open: false, exam: null });
+  const [modal, setModal] = useState({ open: false, exam: null, courseId: undefined, kind: undefined });
   const [importOpen, setImportOpen] = useState(false);
   const [calFocus, setCalFocus] = useState(null);
 
@@ -168,6 +171,7 @@ export default function ExamsPage({ courses, coursesLoading, exams, loading, act
   const groups = groupExams(list, periods);
 
   const open = (exam = null) => setModal({ open: true, exam });
+  const openNewFor = (courseId, kind) => setModal({ open: true, exam: null, courseId, kind });
   const openImport = () => setImportOpen(true);
 
   const importExams = (list) => {
@@ -229,7 +233,7 @@ export default function ExamsPage({ courses, coursesLoading, exams, loading, act
       </section>
 
       <div className="stack" style={{ marginBottom: 'var(--s-5)' }}>
-        <div className="segmented" role="tablist" aria-label="Sınav durumu" style={{ maxWidth: 420 }}>
+        <div className="segmented" role="tablist" aria-label="Sınav durumu" style={{ maxWidth: 520 }}>
           <button type="button" role="tab" aria-selected={view === 'upcoming'} onClick={() => setView('upcoming')}>
             Yaklaşan <span className="count">{upcoming.length}</span>
           </button>
@@ -238,6 +242,9 @@ export default function ExamsPage({ courses, coursesLoading, exams, loading, act
           </button>
           <button type="button" role="tab" aria-selected={view === 'past'} onClick={() => setView('past')}>
             Geçmiş <span className="count">{past.length}</span>
+          </button>
+          <button type="button" role="tab" aria-selected={view === 'grades'} onClick={() => setView('grades')}>
+            Notlar
           </button>
         </div>
 
@@ -254,7 +261,15 @@ export default function ExamsPage({ courses, coursesLoading, exams, loading, act
         )}
       </div>
 
-      {view === 'calendar' ? (
+      {view === 'grades' ? (
+        <GradesView
+          courses={courseFilter === 'all' ? courses : courses.filter(c => c.id === courseFilter)}
+          exams={exams.filter(e => courseById[e.courseId])}
+          onSaveScore={(exam, score) => actions.update(exam, { score })}
+          onUpdateCourse={onUpdateCourse}
+          onAddExam={openNewFor}
+        />
+      ) : view === 'calendar' ? (
         <ExamCalendar
           key={calFocus || 'cal'}
           focusDate={calFocus}
@@ -311,7 +326,8 @@ export default function ExamsPage({ courses, coursesLoading, exams, loading, act
         isOpen={modal.open}
         exam={modal.exam}
         courses={courses}
-        defaultCourseId={courseFilter !== 'all' ? courseFilter : undefined}
+        defaultCourseId={modal.courseId || (courseFilter !== 'all' ? courseFilter : undefined)}
+        defaultKind={modal.kind}
         onClose={close}
         onSave={(data) => {
           if (modal.exam) actions.update(modal.exam, data);

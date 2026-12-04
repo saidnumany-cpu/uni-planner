@@ -7,6 +7,7 @@ import { getSessions } from '../utils/course';
 import { periodsOn, periodKind, periodLabel, formatRange } from '../utils/academic';
 import { parseLocalDate } from '../utils/helpers';
 import { useSettings } from '../contexts/SettingsContext';
+import { parseScore, hasScore } from '../utils/grades';
 import { AlertCircleIcon, TrashIcon } from '../icons/SVGIcons';
 
 /** Sınav türünden akademik takvim dönem türüne */
@@ -16,7 +17,7 @@ const KIND_TO_PERIOD = { vize: 'midterm', final: 'final', butunleme: 'makeup' };
  * Sınav ekleme / düzenleme
  * onSave(data) — data.courseId dahil
  */
-export default function ExamModal({ isOpen, onClose, onSave, onDelete, exam, courses, defaultCourseId }) {
+export default function ExamModal({ isOpen, onClose, onSave, onDelete, exam, courses, defaultCourseId, defaultKind }) {
   const { periods } = useSettings();
   const [form, setForm] = useState({});
   const [errors, setErrors] = useState({});
@@ -27,12 +28,13 @@ export default function ExamModal({ isOpen, onClose, onSave, onDelete, exam, cou
     if (!isOpen) return;
     setForm({
       courseId: exam?.courseId || defaultCourseId || courses[0]?.id || '',
-      kind: exam?.kind || 'vize',
+      kind: exam?.kind || defaultKind || 'vize',
       title: exam?.title || '',
       date: exam?.date || '',
       startTime: exam?.startTime || '',
       location: exam?.location || '',
-      topics: exam?.topics || ''
+      topics: exam?.topics || '',
+      score: hasScore(exam) ? String(exam.score).replace('.', ',') : ''
     });
     setErrors({});
     setConfirmOpen(false);
@@ -64,6 +66,8 @@ export default function ExamModal({ isOpen, onClose, onSave, onDelete, exam, cou
     const next = {};
     if (!form.courseId) next.courseId = 'Bir ders seçin';
     if (!form.date) next.date = 'Sınav tarihini girin';
+    const score = parseScore((form.score || '').trim());
+    if (score === undefined) next.score = '0 ile 100 arasında bir not girin';
     if (Object.keys(next).length) {
       setErrors(next);
       requestAnimationFrame(() => document.querySelector('.modal [aria-invalid="true"]')?.focus());
@@ -76,7 +80,8 @@ export default function ExamModal({ isOpen, onClose, onSave, onDelete, exam, cou
       date: form.date,
       startTime: form.startTime,
       location: form.location.trim(),
-      topics: form.topics.trim()
+      topics: form.topics.trim(),
+      score
     });
   };
 
@@ -159,6 +164,12 @@ export default function ExamModal({ isOpen, onClose, onSave, onDelete, exam, cou
           <div className="field">
             <label className="field-label" htmlFor="exam-location">Yer <span className="optional">(isteğe bağlı)</span></label>
             <input id="exam-location" className="input" value={form.location || ''} onChange={set('location')} placeholder="Örn. B-204, Atölye 3" autoComplete="off" />
+          </div>
+
+          <div className="field">
+            <label className="field-label" htmlFor="exam-score">Aldığın not <span className="optional">(sınavdan sonra, 0–100)</span></label>
+            <input id="exam-score" className="input tabular" inputMode="decimal" value={form.score || ''} onChange={set('score')} placeholder="—" aria-invalid={!!errors.score} style={{ maxWidth: 140 }} />
+            {errors.score && <span className="field-error"><AlertCircleIcon size={14} />{errors.score}</span>}
           </div>
 
           <div className="field">
