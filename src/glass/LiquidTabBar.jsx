@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { GlassTabBar, MARGIN } from './renderer.js';
-import { createBackdrop } from './backdrop.js';
+import { subscribeBackdrop, refreshBackdrop } from './backdrop.js';
 
 const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
@@ -46,18 +46,12 @@ export default function LiquidTabBar({ items, activeTab, badges = {}, onTabChang
     const onWin = () => bar.resize();
     window.addEventListener('resize', onWin);
 
-    const backdrop = createBackdrop({
-      getTarget: () => document.getElementById('main'),
-      getPageColor: () => cssVar('--bg') || '#f6f7fb',
-      onUpdate: (b) => bar.setBackdrop(b)
-    });
-    backdrop.refresh(0);
-    bar.backdrop = backdrop;
+    const unsubscribe = subscribeBackdrop((b) => bar.setBackdrop(b));
 
     return () => {
       ro.disconnect();
       window.removeEventListener('resize', onWin);
-      backdrop.dispose();
+      unsubscribe();
       bar.dispose();
       barRef.current = null;
     };
@@ -90,13 +84,12 @@ export default function LiquidTabBar({ items, activeTab, badges = {}, onTabChang
         ring: cssVar('--surface') || '#fff'
       }
     });
-    bar.backdrop?.refresh(150);
   }, [theme]);
 
   // Dışarıdan sekme değişince (ör. klavye) damla oraya kayar; sayfa içeriği değişti
   useEffect(() => {
     barRef.current?.setSelected(activeIndex);
-    barRef.current?.backdrop?.refresh(350);
+    refreshBackdrop(350);
   }, [activeIndex]);
 
   // ---- Dokunma: bas, kaydır, bırak ----

@@ -8,7 +8,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 /** SwiftUI tarzı yay: response (sn) ve sönümleme */
-class Spring {
+export class Spring {
   constructor(v, response = 0.35, damping = 0.8) { this.v = v; this.t = v; this.vel = 0; this.tune(response, damping); }
   tune(r, d) { this.k = (2 * Math.PI / r) ** 2; this.c = (4 * Math.PI * d) / r; return this; }
   step(dt) {
@@ -23,7 +23,7 @@ class Spring {
 }
 
 /** Hareket yönünde uzayıp duruşta hafifçe sekerek toparlanan şekil */
-class Jelly {
+export class Jelly {
   constructor(scale = 1) { this.amt = new Spring(0, 0.34, 0.46); this.ang = 0; this.vx = 0; this.scale = scale; }
   update(vx, dt) {
     const a = 1 - Math.exp(-dt / 0.06);

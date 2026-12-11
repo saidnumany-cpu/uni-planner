@@ -2297,6 +2297,72 @@ button.card:active { background: var(--surface-2); }
   .lg-tabbar { display: none; }
 }
 
+/* ==========================================================================
+   Uygulama geneli WebGL Liquid Glass (src/glass/engine.js)
+   Cam yüzeyi her öğenin içine eklenen tuvale çizilir; CSS cam katmanları kapatılır.
+   ========================================================================== */
+.lgx { isolation: isolate; }
+.lgx > .lgx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.lgx.lgx-topbar,
+.lgx.lgx-modal,
+.lgx.lgx-toast {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.lgx.lgx-topbar { border-bottom-color: transparent; }
+.lgx.lgx-modal { border-color: transparent; }
+.lgx.lgx-modal::after { display: none; }
+.modal.lgx > .lgx-canvas { position: absolute; z-index: 0; }
+.lgx.lgx-toast { position: relative; }
+.lgx.lgx-toast > :not(canvas) { position: relative; }
+
+/* Segmentli kontrol: kapsül ray, seçim düğmesini tuval çizer */
+.segmented.lgx-seg {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--border);
+  border-radius: var(--radius-full);
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.segmented.lgx-seg button {
+  position: relative;
+  z-index: 1;
+  border-radius: var(--radius-full);
+  -webkit-tap-highlight-color: transparent;
+}
+.segmented.lgx-seg button[aria-selected='true'],
+.segmented.lgx-seg button[aria-pressed='true'],
+.segmented.lgx-seg button[aria-checked='true'] {
+  background: transparent;
+  box-shadow: none;
+}
+.segmented.lgx-seg > .lgx-seg-canvas {
+  position: absolute;
+  left: -12px;
+  top: -12px;
+  width: calc(100% + 24px);
+  height: calc(100% + 24px);
+  z-index: 0;
+  pointer-events: none;
+}
+/* Düğme kalkınca etiketleri cam kırarak gösterir; DOM etiketleri gizlenir */
+.segmented.lgx-seg.lgx-lifted button > *,
+.segmented.lgx-seg.lgx-lifted button { color: transparent; }
+.segmented.lgx-seg.lgx-lifted button > * { opacity: 0; }
+
 /* iPhone uygulaması: alt menüyü iOS'un sistem sekme çubuğu çiziyor.
    Güvenli alanın alt boşluğu çubuğun yüksekliğini zaten içeriyor. */
 .native-tabbar {

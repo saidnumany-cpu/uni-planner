@@ -5,6 +5,7 @@ import './index.css'
 import { AuthProvider } from './contexts/AuthContext.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { initLiquidGlass } from './utils/liquidGlass.js'
+import { initGlassUI } from './glass/engine.js'
 import { registerSW } from 'virtual:pwa-register'
 import { Capacitor } from '@capacitor/core'
 
@@ -22,7 +23,8 @@ if (!Capacitor.isNativePlatform() && 'serviceWorker' in navigator) {
   })
 }
 
-initLiquidGlass()
+// WebGL2 varsa uygulama geneli gerçek Liquid Glass; yoksa eski SVG/CSS cam
+if (!initGlassUI()) initLiquidGlass()
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
