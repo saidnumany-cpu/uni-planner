@@ -2241,6 +2241,62 @@ button.card:active { background: var(--surface-2); }
   .bottom-nav-item:active { transform: none; }
 }
 
+/* ==========================================================================
+   WebGL Liquid Glass alt menü (src/glass/)
+   Cam, simgeler ve damla tuvale çizilir; düğmeler görünmez ama odaklanabilir.
+   ========================================================================== */
+.lg-tabbar {
+  position: fixed;
+  left: max(var(--s-4), env(safe-area-inset-left));
+  right: max(var(--s-4), env(safe-area-inset-right));
+  bottom: var(--nav-gap);
+  z-index: var(--z-nav);
+  max-width: 440px;
+  margin: 0 auto;
+  height: var(--bottomnav-h);
+  padding: 0 4px;
+  display: flex;
+  border-radius: var(--radius-full);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Tuval, damla çubuktan taşabilsin ve gölge sığsın diye çubuktan büyük (renderer.js MARGIN) */
+.lg-tabbar-canvas {
+  position: absolute;
+  left: -18px;
+  right: -18px;
+  top: -16px;
+  bottom: -38px;
+  width: calc(100% + 36px);
+  height: calc(100% + 54px);
+  pointer-events: none;
+}
+.lg-tabbar-item {
+  flex: 1;
+  position: relative;
+  border: 0;
+  background: none;
+  padding: 0;
+  border-radius: var(--radius-full);
+  color: transparent;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6875rem;
+  -webkit-tap-highlight-color: transparent;
+}
+/* İçerik yalnızca simgeyi SVG olarak okumak ve ekran okuyucu için var */
+.lg-tabbar-item > * { opacity: 0; }
+.lg-tabbar-item:focus-visible { outline: 2px solid var(--primary); outline-offset: -4px; }
+@media (min-width: 1024px) {
+  .lg-tabbar { display: none; }
+}
+
 /* iPhone uygulaması: alt menüyü iOS'un sistem sekme çubuğu çiziyor.
    Güvenli alanın alt boşluğu çubuğun yüksekliğini zaten içeriyor. */
 .native-tabbar {

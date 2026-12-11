@@ -1,7 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import Avatar from './Avatar';
 import useNativeTabBar from '../native/useNativeTabBar';
+import LiquidTabBar from '../glass/LiquidTabBar';
+import { supportsGlassTabBar } from '../glass/renderer';
+import { useSettings } from '../contexts/SettingsContext';
 import { CalendarIcon, ClipboardIcon, ChartIcon, SettingsIcon, GraduationCapIcon, ExamIcon } from '../icons/SVGIcons';
 
 export const NAV_ITEMS = [
@@ -28,6 +31,9 @@ export default function AppShell({ activeTab, onTabChange, onOpenSettings, badge
   // iPhone uygulamasında alt menüyü iOS'un kendi Liquid Glass sekme çubuğu çizer
   const nativeTabBar = useNativeTabBar({ activeTab, badges, onTabChange });
   const activeIndex = Math.max(0, NAV_ITEMS.findIndex(item => item.id === activeTab));
+  const { resolvedTheme } = useSettings();
+  // WebGL2 cam çubuğu; desteklenmezse ya da hata verirse eski CSS cam çubuğa düşer
+  const [glassBar, setGlassBar] = useState(() => supportsGlassTabBar());
 
   // Sekme değişince mercek esneyip toparlansın (Liquid Glass hissi)
   const lensRef = useRef(null);
@@ -91,7 +97,18 @@ export default function AppShell({ activeTab, onTabChange, onOpenSettings, badge
         <main className="main" id="main">{children}</main>
       </div>
 
-      {!nativeTabBar && <nav
+      {!nativeTabBar && glassBar && (
+        <LiquidTabBar
+          items={NAV_ITEMS}
+          activeTab={activeTab}
+          badges={badges}
+          onTabChange={onTabChange}
+          theme={resolvedTheme}
+          onFail={() => setGlassBar(false)}
+        />
+      )}
+
+      {!nativeTabBar && !glassBar && <nav
         className="bottom-nav"
         aria-label="Ana menü"
         style={{ '--n': NAV_ITEMS.length, '--i': activeIndex }}
