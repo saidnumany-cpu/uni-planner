@@ -275,10 +275,12 @@ class Segmented {
     this.engine = engine;
     this.el = el;
     this.followsScroll = false;
-    this.x = new Spring(0, 0.3, 0.72);
-    this.w = new Spring(0, 0.3, 0.72);
-    this.lift = new Spring(0, 0.32, 0.6);
-    this.jelly = new Jelly(1);
+    // Yavaş, yumuşak kayma (≈0.6 sn); düğme kalkıp süzülür, varınca iner
+    this.x = new Spring(0, 0.6, 0.8);
+    this.w = new Spring(0, 0.6, 0.8);
+    this.lift = new Spring(0, 0.4, 0.62);
+    this.jelly = new Jelly(0.8);
+    this.landing = false;
     this.pressing = false;
     this.lastRelease = 0;
     this.ready = false;
@@ -404,9 +406,10 @@ class Segmented {
     this.pid = e.pointerId;
     this.startX = e.clientX; this.startY = e.clientY;
     this.pressing = true;
+    this.dragging = false;
+    this.landing = false;
+    this.downX = this.localX(e);
     this.lift.t = 1;
-    this.x.t = this.clampX(this.localX(e));
-    this.w.t = this.widthAt(this.x.t);
     window.addEventListener('pointermove', this.onMove);
     window.addEventListener('pointerup', this.onUp);
     window.addEventListener('pointercancel', this.onCancel);
@@ -414,7 +417,10 @@ class Segmented {
   }
   move(e) {
     if (e.pointerId !== this.pid) return;
-    this.x.t = this.clampX(this.localX(e));
+    const x = this.localX(e);
+    if (!this.dragging && Math.abs(x - this.downX) > 6) this.dragging = true;
+    if (!this.dragging) return;
+    this.x.t = this.clampX(x);
     this.w.t = this.widthAt(this.x.t);
     this.engine.kick();
   }
@@ -425,25 +431,29 @@ class Segmented {
     window.removeEventListener('pointerup', this.onUp);
     window.removeEventListener('pointercancel', this.onCancel);
     this.pressing = false;
-    this.lift.t = 0;
     const bs = this.buttons;
     const cur = this.selIndex;
-    const i = cancel ? cur : this.nearest(this.x.t);
+    const i = cancel ? cur : this.nearest(this.dragging ? this.x.t : this.downX);
     const target = bs[i] || bs[cur];
     if (target) { const g = this.geom(target); this.x.t = g.cx; this.w.t = g.w; }
+    // Düğme hedefe varana kadar havada kalır, sonra iner
+    if (Math.abs(this.x.v - this.x.t) > 3) this.landing = true;
+    else this.lift.t = 0;
     if (!cancel) {
       this.lastRelease = performance.now();
       if (i !== cur && bs[i] && !bs[i].disabled) bs[i].click(); // React onClick (isTrusted=false geçer)
     }
-    if (reduceMotion()) { this.x.snap(this.x.t); this.w.snap(this.w.t); this.lift.snap(0); }
+    if (reduceMotion()) { this.x.snap(this.x.t); this.w.snap(this.w.t); this.lift.snap(0); this.landing = false; }
     this.engine.kick();
   }
 
   step(dt) {
-    this.x.step(dt); this.w.step(dt); this.lift.step(dt); this.jelly.update(this.x.vel, dt);
+    this.x.step(dt); this.w.step(dt);
+    if (this.landing && Math.abs(this.x.v - this.x.t) < 10) { this.landing = false; this.lift.t = 0; }
+    this.lift.step(dt); this.jelly.update(this.x.vel, dt);
     const lifted = this.lift.v > 0.02;
     if (lifted !== this.liftedCls) { this.liftedCls = lifted; this.el.classList.toggle('lgx-lifted', lifted && this.hasSprite); }
-    return this.pressing || !this.x.settled || !this.w.settled || !this.lift.settled || !this.jelly.settled;
+    return this.pressing || this.landing || !this.x.settled || !this.w.settled || !this.lift.settled || !this.jelly.settled;
   }
 
   prepare() {

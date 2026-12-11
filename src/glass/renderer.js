@@ -78,7 +78,8 @@ export class GlassTabBar {
     this.sel = 0;
     this.dark = false;
     this.reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    this.tab = { x: new Spring(0, 0.3, 0.72), lift: new Spring(0, 0.32, 0.6), jelly: new Jelly(1.1), pressing: false };
+    // Yavaş, yumuşak kayma (≈0.6 sn); damla kalkıp süzülür, varınca iner
+    this.tab = { x: new Spring(0, 0.6, 0.8), lift: new Spring(0, 0.4, 0.62), jelly: new Jelly(0.9), pressing: false, dragging: false, landing: false };
     this.glow = { x: 0, y: 0, sx: 0, sy: 0, a: new Spring(0, 0.22, 1) };
     this.bg = null;
     this.raf = 0;
@@ -206,28 +207,37 @@ export class GlassTabBar {
   }
 
   press(x, y) {
-    this.tab.pressing = true;
-    this.tab.lift.t = 1;
-    this.tab.x.t = this.clampX(x);
+    const tb = this.tab;
+    tb.pressing = true;
+    tb.dragging = false;
+    tb.landing = false;
+    tb.downX = x;
+    tb.lift.t = 1;
+    // Dokunur dokunmaz parmağa atlamaz; yalnızca sürükleyince takip eder
     this.glow.x = x; this.glow.y = y; this.glow.sx = x; this.glow.sy = y;
     this.glow.a.t = 1;
     this.invalidate();
   }
   move(x, y) {
-    if (!this.tab.pressing) return;
-    this.tab.x.t = this.clampX(x);
+    const tb = this.tab;
+    if (!tb.pressing) return;
+    if (!tb.dragging && Math.abs(x - tb.downX) > 6) tb.dragging = true;
+    if (tb.dragging) tb.x.t = this.clampX(x);
     this.glow.x = x; this.glow.y = y;
     this.invalidate();
   }
   /** @returns {number} bırakılınca seçilen sekme */
   release(cancel = false) {
-    if (!this.tab.pressing) return this.sel;
-    this.tab.pressing = false;
-    const i = cancel ? this.sel : this.indexAt(this.tab.x.t);
-    this.tab.x.t = this.center(i);
-    this.tab.lift.t = 0;
+    const tb = this.tab;
+    if (!tb.pressing) return this.sel;
+    tb.pressing = false;
+    const i = cancel ? this.sel : this.indexAt(tb.dragging ? tb.x.t : tb.downX);
+    tb.x.t = this.center(i);
+    // Damla hedefe varana kadar havada kalır, sonra iner
+    if (Math.abs(tb.x.v - tb.x.t) > 3) tb.landing = true;
+    else tb.lift.t = 0;
     this.glow.a.t = 0;
-    if (this.reduceMotion) { this.tab.x.snap(this.tab.x.t); this.tab.lift.snap(0); }
+    if (this.reduceMotion) { tb.x.snap(tb.x.t); tb.lift.snap(0); tb.landing = false; }
     this.invalidate();
     return i;
   }
@@ -305,13 +315,15 @@ export class GlassTabBar {
     const dt = this.last ? clamp((now - this.last) / 1000, 1 / 240, 1 / 20) : 1 / 60;
     this.last = now;
     const tb = this.tab;
-    tb.x.step(dt); tb.lift.step(dt); tb.jelly.update(tb.x.vel, dt);
+    tb.x.step(dt);
+    if (tb.landing && Math.abs(tb.x.v - tb.x.t) < 10) { tb.landing = false; tb.lift.t = 0; }
+    tb.lift.step(dt); tb.jelly.update(tb.x.vel, dt);
     this.glow.a.step(dt);
     const k = 1 - Math.exp(-dt / 0.05);
     this.glow.sx += (this.glow.x - this.glow.sx) * k;
     this.glow.sy += (this.glow.y - this.glow.sy) * k;
     this.#draw();
-    const moving = !tb.x.settled || !tb.lift.settled || !tb.jelly.settled || !this.glow.a.settled || tb.pressing;
+    const moving = !tb.x.settled || !tb.lift.settled || !tb.jelly.settled || !this.glow.a.settled || tb.pressing || tb.landing;
     if (moving) this.invalidate();
     else this.last = 0;
   }

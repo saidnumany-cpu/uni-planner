@@ -326,7 +326,7 @@ img { max-width: 100%; display: block; }
     inset 0 0 0 1px var(--glass-border),
     0 2px 10px rgba(15, 23, 42, 0.08);
   transform: translateX(calc(var(--i) * 100%));
-  transition: transform 420ms var(--ease-spring);
+  transition: transform 600ms var(--ease-spring);
   z-index: 1;
   pointer-events: none;
   overflow: hidden;
@@ -344,7 +344,7 @@ img { max-width: 100%; display: block; }
   width: calc(var(--n) * 100%);
   display: flex;
   transform: translateX(calc(var(--i) * -100% / var(--n)));
-  transition: transform 420ms var(--ease-spring);
+  transition: transform 600ms var(--ease-spring);
 }
 .bottom-nav-lens-track > span {
   flex: 1;
@@ -370,7 +370,7 @@ img { max-width: 100%; display: block; }
 .bottom-nav-item[aria-current='page'] > * { opacity: 0; transition-delay: 220ms; }
 
 /* Sekme değişince mercek esneyip toparlanır */
-.bottom-nav-lens.is-moving { animation: lens-squish 420ms var(--ease-out, ease-out); }
+.bottom-nav-lens.is-moving { animation: lens-squish 600ms var(--ease-out, ease-out); }
 @keyframes lens-squish {
   35% { scale: 1.14 0.86; }
   70% { scale: 0.97 1.04; }
@@ -2340,6 +2340,8 @@ button.card:active { background: var(--surface-2); }
 .segmented.lgx-seg button {
   position: relative;
   z-index: 1;
+  /* arka plan geçişi yok: düğmeyi tuval çiziyor, etiket görüntüsü ara karede yakalanmasın */
+  transition: color var(--dur-fast) var(--ease);
   border-radius: var(--radius-full);
   -webkit-tap-highlight-color: transparent;
 }
